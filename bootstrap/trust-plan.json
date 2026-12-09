@@ -10,7 +10,7 @@
             "Condition": {
                 "StringEquals": {
                     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                    "token.actions.githubusercontent.com:sub": "repo:KrisztianKirschner/cloud-security-hw4:pull_request"
+                    "token.actions.githubusercontent.com:sub": "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:pull_request"
                 }
             }
         }
