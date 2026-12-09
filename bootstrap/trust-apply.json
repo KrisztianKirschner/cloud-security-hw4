@@ -11,9 +11,9 @@
                 "StringEquals": {
                     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
                     "token.actions.githubusercontent.com:sub": [
-                        "repo:KrisztianKirschner/cloud-security-hw4:environment:dev",
-                        "repo:KrisztianKirschner/cloud-security-hw4:environment:test",
-                        "repo:KrisztianKirschner/cloud-security-hw4:environment:prod"
+                        "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:environment:dev",
+                        "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:environment:test",
+                        "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:environment:prod"
                     ]
                 }
             }
