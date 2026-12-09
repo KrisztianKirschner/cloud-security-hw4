@@ -1,0 +1,65 @@
+# HW4: Infrastructure as Code on AWS
+
+Terraform code for a dev/test/prod environment on AWS (eu-central-1), deployed through a GitHub Actions pipeline that authenticates to AWS with OIDC.
+
+## Bootstrap (one-time setup)
+
+These steps create what has to exist before Terraform and the pipeline can run: the state bucket and the IAM roles that GitHub Actions assumes through OIDC. Run them once per AWS account, logged in with your own credentials (`aws login` or `aws sso login`).
+
+Requirements: AWS CLI v2, Terraform 1.10+ (1.15+ if you log in with `aws login`), and PowerShell 7.3+ or bash.
+
+### 0. Set the variables
+
+Set these in your terminal first; the commands below use them. They only last for the current terminal session.
+
+PowerShell:
+
+```powershell
+$ACCOUNT = aws sts get-caller-identity --query Account --output text
+$BUCKET  = "hw4-tfstate-$ACCOUNT-eu-central-1"
+```
+
+bash:
+
+```bash
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text | tr -d '\r')
+BUCKET="hw4-tfstate-$ACCOUNT-eu-central-1"
+```
+
+### 1. Create the state bucket
+
+The bucket name must follow this pattern, because the bootstrap scripts build the same name.
+
+```
+aws s3api create-bucket --bucket $BUCKET --region eu-central-1 --create-bucket-configuration LocationConstraint=eu-central-1
+aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
+aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+```
+
+### 2. Set your repository in the trust policies
+
+In `bootstrap/trust-plan.json` and `bootstrap/trust-apply.json`, replace `KrisztianKirschner/cloud-security-hw4-iac` with your own `owner/repo` (case-sensitive). Leave the `ACCOUNT` and `BUCKET` placeholders as they are: the script fills them in.
+
+### 3. Create the OIDC provider and the IAM roles
+
+From the repository root:
+
+```
+./bootstrap/create-roles.ps1      # PowerShell
+bash bootstrap/create-roles.sh    # bash
+```
+
+This creates the GitHub OIDC provider, `hw4-gha-plan` (read-only, used by pull requests) and `hw4-gha-apply` (used by deployments), and prints both role ARNs. Run it only once: it stops if the provider or roles already exist.
+
+### 4. Configure GitHub
+
+- **Settings → Secrets and variables → Actions → Variables:** add `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN` (printed by the script) and `TF_STATE_BUCKET` (the bucket name). These are not secrets.
+- **Settings → Environments:** create `dev`, `test` and `prod`. For each, set *Deployment branches* to `main` only and add a required reviewer.
+
+### 5. Initialize Terraform locally
+
+```
+terraform init -backend-config="bucket=$BUCKET" -backend-config="key=dev/terraform.tfstate"
+```
+
+Use `test/terraform.tfstate` or `prod/terraform.tfstate` for the other environments, and add `-reconfigure` when switching.
