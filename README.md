@@ -38,7 +38,7 @@ aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configu
 
 ### 2. Set your repository in the trust policies
 
-In `bootstrap/trust-plan.json` and `bootstrap/trust-apply.json`, replace `KrisztianKirschner/cloud-security-hw4-iac` with your own `owner/repo` (case-sensitive). Leave the `ACCOUNT` and `BUCKET` placeholders as they are: the script fills them in.
+In `bootstrap/trust-plan.json` and `bootstrap/trust-apply.json`, replace `KrisztianKirschner/cloud-security-hw4` with your own `owner/repo` (case-sensitive). Leave the `ACCOUNT` and `BUCKET` placeholders as they are: the script fills them in.
 
 ### 3. Create the OIDC provider and the IAM roles
 
@@ -58,7 +58,10 @@ This creates the GitHub OIDC provider, `hw4-gha-plan` (read-only, used by pull r
 
 ### 5. Initialize Terraform locally
 
+The Terraform code is in the `terraform/` folder; run all `terraform` commands from there.
+
 ```
+cd terraform
 terraform init -backend-config="bucket=$BUCKET" -backend-config="key=dev/terraform.tfstate"
 ```
 
