@@ -42,6 +42,7 @@ resource "aws_instance" "vm" {
 
   lifecycle {
     ignore_changes = [ami]
+    replace_triggered_by = [terraform_data.access_mode]
   }
 
   tags = { Name = "hw4-${var.environment}-vm" }
