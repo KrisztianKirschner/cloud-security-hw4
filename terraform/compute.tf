@@ -20,7 +20,10 @@ resource "terraform_data" "access_mode" {
   input = var.allow_ssh
 }
 
+# Single VM in dev and test. Prod runs its VMs in an auto scaling group instead.
 resource "aws_instance" "vm" {
+  count = var.enable_asg ? 0 : 1
+
   ami                         = data.aws_ami.al2023.id
   instance_type               = "t3.micro"
   subnet_id                   = aws_subnet.example.id
@@ -50,4 +53,11 @@ resource "aws_instance" "vm" {
   }
 
   tags = { Name = "hw4-${var.environment}-vm" }
+}
+
+# The VM got a count above, so its address changed from aws_instance.vm to
+# aws_instance.vm[0]. This tells Terraform it is the same VM, not a new one.
+moved {
+  from = aws_instance.vm
+  to   = aws_instance.vm[0]
 }
