@@ -16,6 +16,10 @@ resource "aws_key_pair" "admin" {
   public_key = file("${path.module}/keys/hw4-dev.pub")
 }
 
+resource "terraform_data" "access_mode" {
+  input = var.allow_ssh
+}
+
 resource "aws_instance" "vm" {
   ami                         = data.aws_ami.al2023.id
   instance_type               = "t3.micro"
@@ -41,7 +45,8 @@ resource "aws_instance" "vm" {
   }
 
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes       = [ami]
+    replace_triggered_by = [terraform_data.access_mode]
   }
 
   tags = { Name = "hw4-${var.environment}-vm" }
