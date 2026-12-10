@@ -1,2 +1,2 @@
 environment = "test"
-allow_ssh   = false
+allow_ssh   = true
