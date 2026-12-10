@@ -31,3 +31,15 @@ variable "ssh_allowed_cidr" {
     error_message = "ssh_allowed_cidr must be one IPv4 address with /32, e.g. 203.0.113.25/32."
   }
 }
+
+variable "enable_asg" {
+  description = "Run the VM in an auto scaling group instead of a single instance (prod)"
+  type        = bool
+  default     = false
+}
+
+variable "associate_public_ip" {
+  description = "Give the auto scaling group's VMs a public IP (set to false to detach it)"
+  type        = bool
+  default     = true
+}
