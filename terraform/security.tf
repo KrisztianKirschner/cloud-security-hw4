@@ -11,7 +11,7 @@ resource "aws_vpc_security_group_ingress_rule" "ssh" {
   count = var.allow_ssh ? 1 : 0
 
   security_group_id = aws_security_group.vm.id
-  description       = "SSH from the administrator's IP"
+  description       = "SSH from the administrator IP"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
