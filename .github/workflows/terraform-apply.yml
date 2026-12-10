@@ -7,6 +7,10 @@ on:
         description: dev, test or prod
         required: true
         type: string
+    secrets:
+      SSH_ALLOWED_CIDR:
+        description: The IP allowed to SSH, as x.x.x.x/32 (only used where allow_ssh = true)
+        required: false
 
 permissions: {}
 
@@ -15,6 +19,7 @@ env:
   TF_IN_AUTOMATION: "1"
   TF_INPUT: "0"
   ENV: ${{ inputs.environment }}
+  TF_VAR_ssh_allowed_cidr: ${{ secrets.SSH_ALLOWED_CIDR }}
 
 defaults:
   run:

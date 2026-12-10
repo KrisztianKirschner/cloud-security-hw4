@@ -66,6 +66,7 @@ jobs:
         environment: [dev, test, prod]
     env:
       ENV: ${{ matrix.environment }}
+      TF_VAR_ssh_allowed_cidr: ${{ secrets.SSH_ALLOWED_CIDR }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,6 +109,8 @@ jobs:
     uses: ./.github/workflows/terraform-apply.yml
     with:
       environment: dev
+    secrets:
+      SSH_ALLOWED_CIDR: ${{ secrets.SSH_ALLOWED_CIDR }}
 
   apply-test:
     needs: apply-dev
@@ -117,6 +120,8 @@ jobs:
     uses: ./.github/workflows/terraform-apply.yml
     with:
       environment: test
+    secrets:
+      SSH_ALLOWED_CIDR: ${{ secrets.SSH_ALLOWED_CIDR }}
 
   apply-prod:
     needs: apply-test
@@ -126,3 +131,5 @@ jobs:
     uses: ./.github/workflows/terraform-apply.yml
     with:
       environment: prod
+    secrets:
+      SSH_ALLOWED_CIDR: ${{ secrets.SSH_ALLOWED_CIDR }}
