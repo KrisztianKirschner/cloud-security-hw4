@@ -90,7 +90,7 @@ resource "aws_autoscaling_group" "web" {
   }
 }
 
-# Dynamic provisioning: keep the average CPU of the group around 25 %.
+# Dynamic provisioning: keep the average CPU of the group around 15 %.
 # Above it the ASG launches another VM (up to max_size), below it removes one.
 resource "aws_autoscaling_policy" "cpu" {
   count = var.enable_asg ? 1 : 0
@@ -103,6 +103,6 @@ resource "aws_autoscaling_policy" "cpu" {
     predefined_metric_specification {
       predefined_metric_type = "ASGAverageCPUUtilization"
     }
-    target_value = 25
+    target_value = 15
   }
 }
