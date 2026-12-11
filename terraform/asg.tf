@@ -34,8 +34,16 @@ resource "aws_launch_template" "web" {
     }
   }
 
+  # "unlimited": in standard mode a new t3 starts with no CPU credits and is held at
+  # its 10 % baseline, so the scaling policy could never reach its target.
   credit_specification {
-    cpu_credits = "standard"
+    cpu_credits = "unlimited"
+  }
+
+  # Detailed monitoring: CPU metrics every minute instead of every 5 minutes,
+  # so the scaling alarms react faster.
+  monitoring {
+    enabled = true
   }
 
   update_default_version = true
@@ -82,7 +90,7 @@ resource "aws_autoscaling_group" "web" {
   }
 }
 
-# Dynamic provisioning: keep the average CPU of the group around 50 %.
+# Dynamic provisioning: keep the average CPU of the group around 25 %.
 # Above it the ASG launches another VM (up to max_size), below it removes one.
 resource "aws_autoscaling_policy" "cpu" {
   count = var.enable_asg ? 1 : 0
@@ -95,6 +103,6 @@ resource "aws_autoscaling_policy" "cpu" {
     predefined_metric_specification {
       predefined_metric_type = "ASGAverageCPUUtilization"
     }
-    target_value = 50
+    target_value = 25
   }
 }
