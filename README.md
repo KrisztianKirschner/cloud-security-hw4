@@ -56,7 +56,17 @@ This creates the GitHub OIDC provider, `hw4-gha-plan` (read-only, used by pull r
 - **Settings → Secrets and variables → Actions → Variables:** add `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN` (printed by the script) and `TF_STATE_BUCKET` (the bucket name). These are not secrets.
 - **Settings → Environments:** create `dev`, `test` and `prod`. For each, set *Deployment branches* to `main` only and add a required reviewer.
 
-### 5. Initialize Terraform locally
+### 5. Protect `main`
+
+`bootstrap/ruleset-main.json` requires a pull request and the `fmt + validate` and `plan (dev/test/prod)` checks from GitHub Actions, blocks force pushes and deletion, and allows no bypass. Apply it from the repository root (needs admin rights on the repo):
+
+```
+gh api -X POST "repos/{owner}/{repo}/rulesets" --input bootstrap/ruleset-main.json
+```
+
+To update an existing ruleset, look up its ID with `gh api "repos/{owner}/{repo}/rulesets"` and run `gh api -X PUT "repos/{owner}/{repo}/rulesets/<ID>" --input bootstrap/ruleset-main.json`.
+
+### 6. Initialize Terraform locally
 
 The Terraform code is in the `terraform/` folder; run all `terraform` commands from there.
 
