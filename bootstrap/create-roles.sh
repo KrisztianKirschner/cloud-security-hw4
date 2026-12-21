@@ -26,11 +26,13 @@ aws iam create-open-id-connect-provider \
   --url https://token.actions.githubusercontent.com \
   --client-id-list sts.amazonaws.com
 
-# 2. Plan role: assumed by pull request runs, read-only
+# 2. Plan role: assumed by pull request runs. Reads only what terraform plan needs: the
+#    EC2/Auto Scaling describes and this project's state, not every S3 object in the account
+#    (ReadOnlyAccess would), because PR code runs during plan.
 aws iam create-role --role-name hw4-gha-plan \
   --assume-role-policy-document "file://$OUT/trust-plan.json"
-aws iam attach-role-policy --role-name hw4-gha-plan \
-  --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
+aws iam put-role-policy --role-name hw4-gha-plan \
+  --policy-name plan-read --policy-document "file://bootstrap/plan-read.json"
 aws iam put-role-policy --role-name hw4-gha-plan \
   --policy-name state-read --policy-document "file://$OUT/state-read.json"
 
