@@ -7,16 +7,16 @@
 #   - plan jobs run without a GitHub environment, so their token's subject is
 #     "repo:<owner>/<repo>:pull_request", which only the read-only hw4-gha-plan role trusts.
 #   - apply jobs run in the dev/test/prod environments ("...:environment:<env>"), which only
-#     hw4-gha-apply trusts. Each environment needs a reviewer's approval before it starts.
+#     hw4-gha-apply trusts. Environments accept only main; prod also needs a reviewer's approval.
+#
+# The "protect main" ruleset requires the fmt/validate and plan checks, so pull requests run
+# on every change (no paths filter): otherwise a PR outside terraform/ would never get them.
 
 name: terraform
 
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "terraform/**"
-      - ".github/workflows/terraform*.yml"
   push:
     branches: [main]
     paths:
