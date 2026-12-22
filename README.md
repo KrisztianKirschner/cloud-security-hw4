@@ -38,7 +38,7 @@ aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configu
 
 ### 2. Set your repository in the trust policies
 
-In `bootstrap/trust-plan.json` and `bootstrap/trust-apply.json`, replace `KrisztianKirschner/cloud-security-hw4` with your own `owner/repo` (case-sensitive). Leave the `ACCOUNT` and `BUCKET` placeholders as they are: the script fills them in.
+Each folder in `bootstrap/iam/` is one IAM role: `trust.json` says who may use it, every other file is one of its policies. In each `trust.json`, replace the `KrisztianKirschner@95145322/cloud-security-hw4@1490381857` part with your own repository's (case-sensitive; the numbers are the owner and repository IDs). Leave the `ACCOUNT` and `BUCKET` placeholders as they are: the script fills them in.
 
 ### 3. Create the OIDC provider and the IAM roles
 
@@ -49,11 +49,11 @@ From the repository root:
 bash bootstrap/create-roles.sh    # bash
 ```
 
-This creates the GitHub OIDC provider, `hw4-gha-plan` (read-only, used by pull requests) and `hw4-gha-apply` (used by deployments), and prints both role ARNs. Run it only once: it stops if the provider or roles already exist.
+This creates the GitHub OIDC provider, `hw4-gha-plan` (read-only, used by pull requests), `hw4-gha-apply` (used by deployments) and `hw4-gha-audit` (reads the other roles' policies, for `audit/check.py`), and prints the role ARNs. Run it only once: it stops if the provider or roles already exist.
 
 ### 4. Configure GitHub
 
-- **Settings → Secrets and variables → Actions → Variables:** add `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN` (printed by the script) and `TF_STATE_BUCKET` (the bucket name). These are not secrets.
+- **Settings → Secrets and variables → Actions → Variables:** add `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN` and `AWS_AUDIT_ROLE_ARN` (printed by the script) and `TF_STATE_BUCKET` (the bucket name). These are not secrets.
 - **Settings → Environments:** create `dev`, `test` and `prod`. For each, set *Deployment branches* to `main` only and add a required reviewer.
 
 ### 5. Protect `main`

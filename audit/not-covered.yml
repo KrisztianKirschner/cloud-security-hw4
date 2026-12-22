@@ -1,0 +1,5 @@
+# Roles in bootstrap/iam/ that have no check yet. A role that is neither checked nor listed here fails the audit.
+- role: hw4-gha-apply
+  reason: waits for the split into one role per environment (HW4 finding 1)
+- role: hw4-gha-audit
+  reason: check and envelope come after the audit workflow

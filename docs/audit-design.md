@@ -44,7 +44,7 @@ Searched 2026-12-22 before building anything. Most pieces exist; none combines t
 
 ## Scope
 
-- **In:** the IAM permission and trust policies of this repo, meaning `bootstrap/*.json` and the live `hw4-gha-*` roles.
+- **In:** the IAM permission and trust policies of this repo, meaning `bootstrap/iam/` and the live `hw4-gha-*` roles.
 - **Out (for now):** remediation (proposing fixes), Kubernetes, Proxmox, Terraform resource policies.
 
 ## Principles
@@ -70,7 +70,7 @@ One YAML entry per check:
   kind: within
   method: aws.no-new-access
   subject: arn:aws:iam::ACCOUNT:role/hw4-gha-plan
-  envelope: audit/envelopes/plan-role.json
+  envelope: audit/envelopes/hw4-gha-plan.json
   expect: PASS
 ```
 
@@ -125,19 +125,19 @@ That leaves about 11 checks: two per role, plus one for every PR.
 | apply role for dev, test, prod (after the split) | yes, each | yes, each | the dev role can reach prod's state |
 | `hw4-gha-audit` | yes | yes | the auditor gets write permissions |
 
-The extra one is `no-new-access` on each changed `bootstrap/*.json`. One `allow` check may also earn its place: with an empty state, PR plans never refresh a resource, so a missing `ec2:DescribeInstances` would go unnoticed.
+The extra one is `no-new-access` on each changed policy in `bootstrap/iam/`. One `allow` check may also earn its place: with an empty state, PR plans never refresh a resource, so a missing `ec2:DescribeInstances` would go unnoticed.
 
 ## Kinds of check
 
 | Kind | Question | Example | Method |
 | --- | --- | --- | --- |
-| `within` | Does the role stay inside its approved maximum? | all policies of `hw4-gha-plan` vs `audit/envelopes/plan-role.json` | Access Analyzer `check-no-new-access`, envelope vs real policy |
+| `within` | Does the role stay inside its approved maximum? | all policies of `hw4-gha-plan` vs `audit/envelopes/hw4-gha-plan.json` | Access Analyzer `check-no-new-access`, envelope vs real policy |
 | `deny` | Is this definitely blocked? | plan role reads a bucket that isn't this project's (canary) | `simulate-principal-policy` (live) or `simulate-custom-policy` (PR file) |
 | `allow` | Does what must work still work? | plan role reads its own state, writes `*.tflock` | same |
 | `prove` | Can this never be allowed, for any request? | `plan-read.json` never grants `s3:GetObject` or `ssm:GetParameter` | Access Analyzer `check-access-not-granted` |
-| `no-new-access` | Does a PR widen a policy? | a PR changes `bootstrap/apply-extra.json` | Access Analyzer `check-no-new-access`, file on `main` vs file in PR |
-| `trust` | Can only the intended workflow assume the role? | `sub` in `trust-plan.json` and in the live role is exact | static comparison, no simulator (it ignores trust policies) |
-| `drift` | Does live match the repo? | live inline policy `plan-read` equals `bootstrap/plan-read.json`; attached managed policies are exactly the expected ones | `iam get-role-policy`, `list-attached-role-policies`, compare |
+| `no-new-access` | Does a PR widen a policy? | a PR changes `bootstrap/iam/hw4-gha-apply/apply-extra.json` | Access Analyzer `check-no-new-access`, file on `main` vs file in PR |
+| `trust` | Can only the intended workflow assume the role? | `sub` in the role's `trust.json` and in the live role is exact | static comparison, no simulator (it ignores trust policies) |
+| `drift` | Does live match the repo? | live inline policy `plan-read` equals `bootstrap/iam/hw4-gha-plan/plan-read.json`; attached managed policies are exactly the expected ones | `iam get-role-policy`, `list-attached-role-policies`, compare |
 
 `allow` checks matter as much as `deny`: they stop a tightening from silently breaking the pipeline.
 
@@ -150,7 +150,7 @@ A `no-new-access` failure doesn't mean "reject"; it means a person has to decide
 
 ```yaml
 # audit/accepted-widenings.yml
-- policy: bootstrap/apply-extra.json
+- policy: bootstrap/iam/hw4-gha-apply/apply-extra.json
   grants: s3:PutObject on arn:aws:s3:::hw4-artifacts/*
   reason: Task 7 uploads build artifacts
   approved_by: KrisztianKirschner
@@ -190,7 +190,8 @@ No boto3: with the AWS CLI, the evidence is a command anyone can re-run, and an 
 What it does:
 
 - reads `audit/checks/*.yml` and fills in placeholders;
-- for `within`: stops with an error if any policy is attached to the role; otherwise fetches the inline policies live, merges their statements and compares the result with the envelope. Attached policies aren't merged because Access Analyzer accepts at most 32,000 characters and `ReadOnlyAccess` has about 109,000 (tested 2026-12-22);
+- fails if a role in `bootstrap/iam/` has neither a check nor an entry in `audit/not-covered.yml`, so a check can't be forgotten;
+- for `within`: stops with an error if any policy is attached to the role; otherwise fetches the inline policies live, merges their statements and compares the result with the envelope. With `--files <folder>` it reads them from `<folder>/bootstrap/iam/<role>/` instead, to check a PR before anything is in AWS. Attached policies aren't merged because Access Analyzer accepts at most 32,000 characters and `ReadOnlyAccess` has about 109,000 (tested 2026-12-22);
 - fails closed: no checks found, an unknown `method`, a missing field or a failed AWS call is a FAIL, never a PASS. (Seen on 2026-12-22: with an expired login, a hand command printed an empty policy list that looked like a clean result.)
 - writes one evidence record per check (Markdown for the job summary, JSON for machines);
 - reads the verdict from the `result` field, not from the exit code: `aws` exits with 0 even when the result is FAIL;
@@ -262,19 +263,27 @@ Layout: the check files and script live in `audit/` at the repo root and work wi
 Check files use `.yml`, like the workflows in `.github/workflows/`.
 
 ```
-audit/
-├── checks/
-│   └── plan-role.yml     # plan-role-within-envelope
-├── envelopes/
-│   └── plan-role.json    # approved maximum, with BUCKET placeholder
-└── check.py              # runs the checks, exit code 0 or 1
+bootstrap/iam/                # one folder per role, folder name = role name
+└── hw4-gha-plan/
+    ├── trust.json            # who may use the role
+    ├── plan-read.json        # every other file is a policy, file name = policy name
+    └── state-read.json
+
+audit/                        # the tests, with matching names
+├── checks/hw4-gha-plan.yml   # plan-role-within-envelope
+├── envelopes/hw4-gha-plan.json   # approved maximum, with BUCKET placeholder
+├── not-covered.yml           # roles without a check, each with a reason
+└── check.py                  # runs the checks, exit code 0 or 1
 ```
+
+Not visible in the files: a policy saved outside `bootstrap/iam/`, and managed policies attached in the bootstrap scripts. The live run sees both, for every role with a check.
 
 | Step | State |
 | --- | --- |
 | 1.1 Check and envelope written | Done |
 | 1.1 Run by hand | Done 2026-12-22, results below |
 | 1.2 Minimal script | Works: `aws.no-new-access` only, run locally; prints the verdict and AWS's reasons, not yet the command, account and time (principle 3) |
+| 1.2 `--files` mode and coverage rule | Works; a widened policy, a role without a check and a broken file each fail |
 | 1.3 Test the tester | First test by hand: with `autoscaling:Describe*` removed from the envelope the script reports FAIL, with it restored PASS. Repeatable tests not started |
 | 1.4 Trust policy and `no-new-access` | Not started |
 
