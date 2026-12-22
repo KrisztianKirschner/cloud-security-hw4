@@ -37,4 +37,14 @@ jobs:
           aws-region: eu-central-1
           mask-aws-account-id: true
       - name: Audit the policy files
-        run: python main/audit/check.py --files pr
+        shell: bash # turns on pipefail, otherwise tee would hide a FAIL
+        run: python main/audit/check.py --files pr | tee report.txt
+      - name: Audit report to job summary
+        if: ${{ !cancelled() && hashFiles('report.txt') != '' }}
+        run: |
+          {
+            echo "### IAM audit (files)"
+            echo '```'
+            cat report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
