@@ -1,3 +1,4 @@
+import argparse
 import yaml
 import sys
 import json
@@ -63,6 +64,36 @@ def live_policies(role):
         fail(f"{role} has no inline policies")
     return {"Version": "2012-10-17", "Statement": merged}
 
+def role_name(check):
+    """hw4-gha-plan from arn:aws:iam::ACCOUNT:role/hw4-gha-plan"""
+    return check["subject"].split("/")[-1]
+
+def require_coverage(checks, folder):
+    """Fail if a role in bootstrap/iam has no check and isn't listed in not-covered.yml."""
+    known = {role_name(check) for check in checks}
+    known |= {entry["role"] for entry in load_yaml_file(ROOT / "audit" / "not-covered.yml")}
+    found = {path.name for path in (folder / "bootstrap" / "iam").glob("*") if path.is_dir()}
+    if not found:
+        fail("no role folders found in bootstrap/iam")
+    forgotten = sorted(found - known)
+    if forgotten:
+        fail(f"no check for: {', '.join(forgotten)}")
+
+def proposed_policies(role, folder, account):
+    """Read the role's policies from its folder in bootstrap/iam instead of AWS, merged into one document."""
+    merged = []
+    for file in sorted((folder / "bootstrap" / "iam" / role).glob("*.json")):
+        if file.name == "trust.json":      # who may use the role, not what it may do
+            continue
+        try:
+            statements = json.loads(fill(file.read_text(encoding="utf-8"), account))["Statement"]
+        except (OSError, ValueError, KeyError) as e:
+            fail(f"cannot read policy {role}/{file.name}: {e!r}")
+        merged += statements if isinstance(statements, list) else [statements]
+    if not merged:
+        fail(f"no policy files found for {role}")
+    return {"Version": "2012-10-17", "Statement": merged}
+
 def no_new_access(envelope, live):
     """Check if the live policy grants any new access compared to the envelope."""
     return aws(
@@ -74,18 +105,26 @@ def no_new_access(envelope, live):
     )
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--files", type=Path, help="check the policy files in this folder instead of the live role")
+    args = parser.parse_args()
+
     account = aws("sts", "get-caller-identity")["Account"]
+    checks = load_checks()
+    require_coverage(checks, args.files or ROOT)
     failed = 0
-    for check in load_checks():
+    for check in checks:
         if check["method"] != "aws.no-new-access":
             fail(f"{check['id']}: unknown method {check['method']}")
 
-        subject = fill(check["subject"], account)
         envelope_text = (ROOT / check["envelope"]).read_text(encoding="utf-8")
         envelope = json.loads(fill(envelope_text, account))
 
-        live = live_policies(subject.split("/")[-1])
-        answer = no_new_access(envelope, live)
+        if args.files:
+            policies = proposed_policies(role_name(check), args.files, account)
+        else:
+            policies = live_policies(role_name(check))
+        answer = no_new_access(envelope, policies)
 
         ok = answer["result"] == check["expect"]
         verdict = "PASS" if ok else "FAIL"
