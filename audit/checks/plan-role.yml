@@ -1,0 +1,11 @@
+- id: plan-role-within-envelope
+  intent: >
+    PR code runs with this role, so it may do nothing beyond describing
+    EC2/Auto Scaling in eu-central-1 and using this project's state.
+  source: CI-CD hardening lessons, HW4 finding 2
+  approved_by: KrisztianKirschner
+  kind: within
+  method: aws.no-new-access
+  subject: arn:aws:iam::ACCOUNT:role/hw4-gha-plan    # all its inline + attached policies, merged
+  envelope: audit/envelopes/plan-role.json            # the approved maximum, written by a human
+  expect: PASS

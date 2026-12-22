@@ -1,0 +1,32 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "DescribeInfraInRegion",
+            "Effect": "Allow",
+            "Action": ["ec2:Describe*", "autoscaling:Describe*"],
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": { "aws:RequestedRegion": "eu-central-1" }
+            }
+        },
+        {
+            "Sid": "ListStateBucket",
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::BUCKET"
+        },
+        {
+            "Sid": "ReadState",
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::BUCKET/*"
+        },
+        {
+            "Sid": "LockFileOnly",
+            "Effect": "Allow",
+            "Action": ["s3:PutObject", "s3:DeleteObject"],
+            "Resource": "arn:aws:s3:::BUCKET/*.tflock"
+        }
+    ]
+}
