@@ -58,7 +58,7 @@ This creates the GitHub OIDC provider, `hw4-gha-plan` (read-only, used by pull r
 
 ### 5. Protect `main`
 
-`bootstrap/ruleset-main.json` requires a pull request and the `fmt + validate` and `plan (dev/test/prod)` checks from GitHub Actions, blocks force pushes and deletion, and allows no bypass. Apply it from the repository root (needs admin rights on the repo):
+`bootstrap/ruleset-main.json` requires a pull request and the `fmt + validate`, `plan (dev/test/prod)` and `audit (files)` checks from GitHub Actions, blocks force pushes and deletion, and allows no bypass. Apply it from the repository root (needs admin rights on the repo):
 
 ```
 gh api -X POST "repos/{owner}/{repo}/rulesets" --input bootstrap/ruleset-main.json
