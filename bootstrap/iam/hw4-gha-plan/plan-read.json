@@ -5,7 +5,8 @@
             "Effect": "Allow",
             "Action": [
                 "ec2:Describe*",
-                "autoscaling:Describe*"
+                "autoscaling:Describe*",
+                "ssm:GetParameter"
             ],
             "Resource": "*",
             "Condition": {
