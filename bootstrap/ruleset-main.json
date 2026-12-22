@@ -29,7 +29,8 @@
           { "context": "fmt + validate", "integration_id": 15368 },
           { "context": "plan (dev)",     "integration_id": 15368 },
           { "context": "plan (test)",    "integration_id": 15368 },
-          { "context": "plan (prod)",    "integration_id": 15368 }
+          { "context": "plan (prod)",    "integration_id": 15368 },
+          { "context": "audit (files)",  "integration_id": 15368 }
         ]
       }
     }
