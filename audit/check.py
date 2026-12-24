@@ -55,6 +55,16 @@ def fill(text, account):
     bucket = STATE_BUCKET.format(account=account, region=REGION)
     return text.replace("ACCOUNT", account).replace("BUCKET", bucket)
 
+def load_policy(path, account):
+    """Read a policy file and fill in its placeholders."""
+    try:
+        policy = json.loads(fill(path.read_text(encoding="utf-8"), account))
+    except (OSError, ValueError) as e:
+        fail(f"cannot read policy {path}: {e!r}")
+    if not isinstance(policy, dict) or "Statement" not in policy:
+        fail(f"{path} is not a policy: it has no Statement")
+    return policy
+
 def live_policies(role):
     """Fetch the role's inline policies from AWS, merged into one document."""
     attached = aws("iam", "list-attached-role-policies", "--role-name", role)["AttachedPolicies"]
