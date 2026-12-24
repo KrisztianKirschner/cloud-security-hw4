@@ -50,6 +50,6 @@ jobs:
           {
             echo "### $icon IAM audit (files)"
             echo '```'
-            sed 's/^PASS /✅ /; s/^FAIL /❌ /' report.txt
+            sed 's/^PASS /✅ /; s/^FAIL /❌ /; s/^SKIP /⏭️ /' report.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

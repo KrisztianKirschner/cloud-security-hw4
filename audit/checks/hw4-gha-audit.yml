@@ -1,0 +1,11 @@
+- id: audit-role-trust-within-limit
+  intent: >
+    Only this repo's pull requests (policy files) and runs on main (nightly
+    live audit) may use this role.
+  source: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+  approved_by: KrisztianKirschner
+  kind: trust
+  method: aws.no-new-access
+  subject: arn:aws:iam::ACCOUNT:role/hw4-gha-audit
+  trust_policy: audit/trust/hw4-gha-audit.json    # who may use the role, at most
+  expect: PASS

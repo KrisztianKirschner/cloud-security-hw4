@@ -1,0 +1,22 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Federated": "arn:aws:iam::ACCOUNT:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+                "StringEquals": {
+                    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                    "token.actions.githubusercontent.com:sub": [
+                        "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:environment:dev",
+                        "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:environment:test",
+                        "repo:KrisztianKirschner@95145322/cloud-security-hw4@1490381857:environment:prod"
+                    ]
+                }
+            }
+        }
+    ]
+}

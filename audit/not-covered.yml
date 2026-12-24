@@ -1,5 +1,8 @@
-# Roles in bootstrap/iam/ that have no check yet. A role that is neither checked nor listed here fails the audit.
+# Checks that a role in bootstrap/iam/ doesn't have yet. Every role needs one check of each kind
+# (within, trust); a missing one that isn't listed here fails the audit.
 - role: hw4-gha-apply
-  reason: waits for the split into one role per environment (HW4 finding 1)
+  kind: within
+  reason: waits for the split into one role per environment (docs/findings.md, HW4-1)
 - role: hw4-gha-audit
-  reason: check and envelope come after the audit workflow
+  kind: within
+  reason: envelope is the next step after the trust checks

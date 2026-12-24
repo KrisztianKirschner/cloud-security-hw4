@@ -1,0 +1,11 @@
+- id: apply-role-trust-within-limit
+  intent: >
+    Only jobs in the dev, test and prod environments may use this role. The
+    environments accept only main, so pull request code never gets it.
+  source: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+  approved_by: KrisztianKirschner
+  kind: trust
+  method: aws.no-new-access
+  subject: arn:aws:iam::ACCOUNT:role/hw4-gha-apply
+  trust_policy: audit/trust/hw4-gha-apply.json    # who may use the role, at most
+  expect: PASS
