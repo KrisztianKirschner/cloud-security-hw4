@@ -3,7 +3,7 @@
     PR code can use this role, so it may only read this project's pipeline
     roles and compare policies. It may never change anything.
   source: docs/audit-design.md, principle 5
-  approved_by:
+  approved_by: KrisztianKirschner
   kind: within
   method: aws.no-new-access
   subject: arn:aws:iam::ACCOUNT:role/hw4-gha-audit

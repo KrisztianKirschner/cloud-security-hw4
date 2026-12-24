@@ -18,6 +18,9 @@ POLICY_TYPES = {
     "trust": "RESOURCE_POLICY",    # who may use the role
 }
 
+# Every check needs these. approved_by: a check that nobody approved doesn't count.
+REQUIRED_FIELDS = ("id", "intent", "source", "approved_by", "kind", "method", "subject", "expect")
+
 def fail(message):
     print(f"ERROR: {message}")
     sys.exit(1)
@@ -38,7 +41,11 @@ def load_checks():
         fail("no check files found")
     checks = []
     for file in files:
-        checks += load_yaml_file(file)
+        for check in load_yaml_file(file):
+            missing = [field for field in REQUIRED_FIELDS if not check.get(field)]
+            if missing:
+                fail(f"{file.name}, {check.get('id') or 'check without id'}: {', '.join(missing)} is empty")
+            checks.append(check)
     return checks
 
 
