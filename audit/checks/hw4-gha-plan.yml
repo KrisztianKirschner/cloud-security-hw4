@@ -2,10 +2,21 @@
   intent: >
     PR code runs with this role, so it may do nothing beyond describing
     EC2/Auto Scaling in eu-central-1 and using this project's state.
-  source: CI-CD hardening lessons, HW4 finding 2
+  source: docs/findings.md, HW4-2
   approved_by: KrisztianKirschner
   kind: within
   method: aws.no-new-access
   subject: arn:aws:iam::ACCOUNT:role/hw4-gha-plan
-  envelope: audit/envelopes/hw4-gha-plan.json    # the approved maximum, written by a human
+  envelope: audit/envelopes/hw4-gha-plan.json
+  expect: PASS
+
+- id: plan-role-trust-within-limit
+  intent: >
+    Only pull request runs of this repo may use this role.
+  source: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+  approved_by: KrisztianKirschner
+  kind: trust
+  method: aws.no-new-access
+  subject: arn:aws:iam::ACCOUNT:role/hw4-gha-plan
+  trust_policy: audit/trust/hw4-gha-plan.json    # who may use the role, at most
   expect: PASS
