@@ -357,10 +357,10 @@ Not visible in the files: a policy saved outside `bootstrap/iam/`, such as one w
 | --- | --- |
 | `within` check and envelope for the plan role | Done 2026-12-22 |
 | `within` check and envelope for the audit role | Done 2026-12-24 |
-| `within` check and envelope for the apply role, `AmazonEC2FullAccess` replaced | Built 2026-12-24; still to prove with a real deployment |
+| `within` check and envelope for the apply role, `AmazonEC2FullAccess` replaced | Done 2026-12-24. The pipeline deployed and destroyed dev, test and prod with it, without any CloudWatch rights |
 | PR mode (`--files`) and coverage rule | Done 2026-12-22 |
 | Workflow `audit (files)`, required on `main` | Done 2026-12-22. Tested with a PR that gave the plan role `ssm:GetParameter`: blocked |
-| Workflow `audit (self-test)`: the same audit with the PR's own rules | Built 2026-12-24, after a check without approval reached `main` in #28 and blocked every PR; still to be required in the ruleset |
+| Workflow `audit (self-test)`: the same audit with the PR's own rules | Built 2026-12-24, after a check without approval reached `main` in #28 and blocked every PR. Required on `main` |
 | `trust` check for all three roles | Done 2026-12-24 as "at most": 10 trust policies that let more in fail, 4 equal or smaller ones pass, both live and with `--files` |
 | Nightly run, bucket, ruleset | Not started |
 
