@@ -1,5 +1,6 @@
 # Checks that a role in bootstrap/iam/ doesn't have yet. Every role needs one check of each kind
-# (within, trust); a missing one that isn't listed here fails the audit.
-- role: hw4-gha-apply
-  kind: within
-  reason: waits for the split into one role per environment (docs/findings.md, HW4-1)
+# (within, trust); a missing one that isn't listed here fails the audit. Example entry:
+#   - role: hw4-gha-new
+#     kind: within
+#     reason: why it can wait
+[]
