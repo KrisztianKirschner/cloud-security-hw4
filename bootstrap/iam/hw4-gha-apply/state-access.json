@@ -13,7 +13,11 @@
                 "s3:PutObject",
                 "s3:DeleteObject"
             ],
-            "Resource": "arn:aws:s3:::BUCKET/*"
+            "Resource": [
+                "arn:aws:s3:::BUCKET/dev/*",
+                "arn:aws:s3:::BUCKET/test/*",
+                "arn:aws:s3:::BUCKET/prod/*"
+            ]
         }
     ]
 }
