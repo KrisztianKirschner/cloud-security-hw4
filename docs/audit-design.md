@@ -199,7 +199,7 @@ Actions, resources and regions combine endlessly, so the design proves a few pro
 
 | Kind | Question | Method | State |
 | --- | --- | --- | --- |
-| `within` | Does the role stay inside its envelope? | `check-no-new-access`, identity policy | works for `hw4-gha-plan` |
+| `within` | Does the role stay inside its envelope? | `check-no-new-access`, identity policy | works for `hw4-gha-plan` and `hw4-gha-audit`; apply waits for the split |
 | `trust` | Can only the approved workflows use the role? | `check-no-new-access`, resource policy | works for all three roles |
 | `never` | Does a limit allow something it never should? | `check-access-not-granted`, run on the limits | planned, with the apply role split |
 | `bucket` | Is versioning on, is the state bucket private, does its policy let anyone in? | live settings | planned, nightly |
@@ -319,7 +319,7 @@ Layout: the check files and script live in `audit/` at the repo root and work wi
 ## Roadmap
 
 1. **Done 2026-12-24: trust as "at most"** with `check-no-new-access`, `SKIP` for roles that don't exist yet, failure messages with the intent and the limit, `/audit/` in `CODEOWNERS`.
-2. **Envelope for the audit role.**
+2. **Done 2026-12-24: envelope for the audit role.** `iam:GetRole` is added with the nightly run, which needs it.
 3. **Bootstrap in Terraform, applied by hand.** Only the state bucket is still created with a command; the roles and the GitHub login move from the scripts to a Terraform folder of their own, which the pipeline never loads. The policies stay JSON files, so the audit doesn't change. Existing roles are imported, not recreated.
    - First, limit the roles to the state files they need: apply may write only `dev/`, `test/` and `prod/`, plan may read only those. Today both reach the whole bucket, so the apply role could tamper with the bootstrap state and mislead the next manual apply.
    - `bootstrap/` appears in no limit, so a role that tries to reach it fails the audit.
@@ -354,6 +354,7 @@ Not visible in the files: a policy saved outside `bootstrap/iam/`, and managed p
 | Part | State |
 | --- | --- |
 | `within` check and envelope for the plan role | Done 2026-12-22 |
+| `within` check and envelope for the audit role | Done 2026-12-24 |
 | PR mode (`--files`) and coverage rule | Done 2026-12-22 |
 | Workflow `audit (files)`, required on `main` | Done 2026-12-22. Tested with a PR that gave the plan role `ssm:GetParameter`: blocked |
 | `trust` check for all three roles | Done 2026-12-24 as "at most": 10 trust policies that let more in fail, 4 equal or smaller ones pass, both live and with `--files` |
