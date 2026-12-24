@@ -87,7 +87,7 @@ One YAML entry per check:
   expect: PASS
 ```
 
-- `intent` and `source` are the oracle; `approved_by` marks a check a human accepted. The skill may draft checks but never sets `approved_by`.
+- `intent` and `source` are the oracle; `approved_by` marks a check a human accepted. If one of these or any other common field is empty, the audit fails. The skill may draft checks but never sets `approved_by`.
 - `subject` means all inline policies of the role, merged into one document. An attached policy is a failure by itself, see [Check script](#check-script).
 - `ACCOUNT` and `BUCKET` placeholders are filled in at run time, in the check files and the limits, as `bootstrap/roles.tf` does for the roles.
 - `trust` checks use `trust_policy` instead of `envelope`: the file in `audit/trust/` that says who may use the role.
