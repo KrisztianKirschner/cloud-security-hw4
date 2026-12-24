@@ -7,7 +7,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 REGION = "eu-central-1"
-STATE_BUCKET = "hw4-tfstate-{account}-{region}" 
+STATE_BUCKET = "hw4-tfstate-{account}-{region}"
+
+# Every role needs one check of each kind. Both compare a policy with its limit ("at most"),
+# only the type of policy differs.
+METHOD = "aws.no-new-access"
+POLICY_TYPES = {
+    "within": "IDENTITY_POLICY",   # what the role may do
+    "trust": "RESOURCE_POLICY",    # who may use the role
+}
 
 def fail(message):
     print(f"ERROR: {message}")
