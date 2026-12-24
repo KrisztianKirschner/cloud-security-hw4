@@ -1,3 +1,15 @@
+- id: audit-role-within-envelope
+  intent: >
+    PR code can use this role, so it may only read this project's pipeline
+    roles and compare policies. It may never change anything.
+  source: docs/audit-design.md, principle 5
+  approved_by:
+  kind: within
+  method: aws.no-new-access
+  subject: arn:aws:iam::ACCOUNT:role/hw4-gha-audit
+  envelope: audit/envelopes/hw4-gha-audit.json
+  expect: PASS
+
 - id: audit-role-trust-within-limit
   intent: >
     Only this repo's pull requests (policy files) and runs on main (nightly
