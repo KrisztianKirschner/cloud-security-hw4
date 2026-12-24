@@ -89,7 +89,7 @@ One YAML entry per check:
 
 - `intent` and `source` are the oracle; `approved_by` marks a check a human accepted. The skill may draft checks but never sets `approved_by`.
 - `subject` means all inline policies of the role, merged into one document. An attached policy is a failure by itself, see [Check script](#check-script).
-- `ACCOUNT` and `BUCKET` placeholders are filled in at run time, in the check files and the envelopes, as in the bootstrap scripts.
+- `ACCOUNT` and `BUCKET` placeholders are filled in at run time, in the check files and the limits, as `bootstrap/roles.tf` does for the roles.
 - `trust` checks use `trust_policy` instead of `envelope`: the file in `audit/trust/` that says who may use the role.
 
 ## Code where possible, an agent where needed
@@ -320,9 +320,9 @@ Layout: the check files and script live in `audit/` at the repo root and work wi
 
 1. **Done 2026-12-24: trust as "at most"** with `check-no-new-access`, `SKIP` for roles that don't exist yet, failure messages with the intent and the limit, `/audit/` in `CODEOWNERS`.
 2. **Done 2026-12-24: envelope for the audit role.** `iam:GetRole` is added with the nightly run, which needs it.
-3. **Bootstrap in Terraform, applied by hand.** Only the state bucket is still created with a command; the roles and the GitHub login move from the scripts to a Terraform folder of their own, which the pipeline never loads. The policies stay JSON files, so the audit doesn't change. Existing roles are imported, not recreated.
-   - First, limit the roles to the state files they need: apply may write only `dev/`, `test/` and `prod/`, plan may read only those. Today both reach the whole bucket, so the apply role could tamper with the bootstrap state and mislead the next manual apply.
-   - `bootstrap/` appears in no limit, so a role that tries to reach it fails the audit.
+3. **Done 2026-12-24: bootstrap in Terraform, applied by hand.** Only the state bucket is still created with commands. The login provider and the roles come from `bootstrap/*.tf`, which the pipeline never runs. `roles.tf` turns every folder in `bootstrap/iam/` into a role, so the policies stay JSON files and the audit didn't change.
+   - Before that, the plan and apply roles were limited to the `dev/`, `test/` and `prod/` states. Both could reach the whole bucket, so the apply role could have changed the state of its own permissions.
+   - `bootstrap/` appears in no limit, so a role that tries to reach that state fails its `within` check. The apply role gets one with the split.
 4. **Nightly run:** the roles, then the state bucket and the ruleset. Once the account holds only this project, also every role and user that isn't AWS's own and isn't known.
 5. **Split the apply role** into dev, test and prod ([HW4-1](findings.md)), with limits that follow the three levels, and the `never` checks. Derive the permissions by hand and with Pike, and compare. Includes removing `ssm:GetParameter` on `*` from `apply-extra.json`, which the code doesn't use.
 6. **Workload gate:** Checkov on the Terraform code, and `aws_vpc_security_group_rules_exclusive` for the security group.
@@ -349,7 +349,7 @@ audit/                        # the tests, with matching names
 └── check.py                  # runs the checks, exit code 0 or 1
 ```
 
-Not visible in the files: a policy saved outside `bootstrap/iam/`, and managed policies attached in the bootstrap scripts. The live run sees both, for every role with a `within` check.
+Not visible in the files: a policy saved outside `bootstrap/iam/`, such as one written directly in `bootstrap/*.tf`, and managed policies attached there. The live run sees both, for every role with a `within` check.
 
 | Part | State |
 | --- | --- |
