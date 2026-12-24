@@ -3,6 +3,3 @@
 - role: hw4-gha-apply
   kind: within
   reason: waits for the split into one role per environment (docs/findings.md, HW4-1)
-- role: hw4-gha-audit
-  kind: within
-  reason: envelope is the next step after the trust checks
