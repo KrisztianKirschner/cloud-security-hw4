@@ -166,6 +166,7 @@ No other PR is blocked in between. That only works because a limit means "at mos
 | a team only removes access? | It passes, smaller is always fine |
 | a role is new? | Its limits are merged first. Until its folder exists, its checks show `SKIP`; if the folder exists but a file is missing, they fail |
 | a PR is blocked? | The report shows the check's intent and the limit file. Remove the extra access from `bootstrap/iam/<role>/`, or ask the owner of `audit/` to raise the limit |
+| only `audit (self-test)` fails? | The PR would break the audit for every PR after it, for example with an empty `approved_by`. Fix the files in `audit/` in the same PR |
 | the live run fails? | Find out who changed the role in AWS, then restore it from `bootstrap/iam/<role>/`. If the change was right, it goes through a PR like any other |
 | step 3 is forgotten? | The old name stays allowed. Later: a nightly reminder, never a block |
 | AWS is down? | Nobody can merge. A gate that opens when it breaks isn't a gate |
@@ -359,6 +360,7 @@ Not visible in the files: a policy saved outside `bootstrap/iam/`, such as one w
 | `within` check and envelope for the apply role, `AmazonEC2FullAccess` replaced | Built 2026-12-24; still to prove with a real deployment |
 | PR mode (`--files`) and coverage rule | Done 2026-12-22 |
 | Workflow `audit (files)`, required on `main` | Done 2026-12-22. Tested with a PR that gave the plan role `ssm:GetParameter`: blocked |
+| Workflow `audit (self-test)`: the same audit with the PR's own rules | Built 2026-12-24, after a check without approval reached `main` in #28 and blocked every PR; still to be required in the ruleset |
 | `trust` check for all three roles | Done 2026-12-24 as "at most": 10 trust policies that let more in fail, 4 equal or smaller ones pass, both live and with `--files` |
 | Nightly run, bucket, ruleset | Not started |
 

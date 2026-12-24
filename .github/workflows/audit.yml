@@ -7,8 +7,20 @@ on:
 permissions: {}
 
 jobs:
-  files:
-    name: audit (files)
+  # Runs twice, with the same policy files but different rules (check.py, checks and limits):
+  #   files:     rules from main, so a PR can't change the rules it is judged by
+  #   self-test: rules from the PR, so a PR can't break the audit for every PR after it
+  audit:
+    name: audit (${{ matrix.name }}) # the ruleset requires these names
+    strategy:
+      fail-fast: false # show both results, even if one fails
+      matrix:
+        include:
+          - { name: files, rules: main }
+          - { name: self-test, rules: pr }
+    env:
+      NAME: ${{ matrix.name }}
+      RULES: ${{ matrix.rules }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -29,7 +41,7 @@ jobs:
           python-version: "3.13"
       - name: Install PyYAML
         run: |
-          pip install --require-hashes --only-binary :all: -r main/audit/requirements.txt
+          pip install --require-hashes --only-binary :all: -r "$RULES/audit/requirements.txt"
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_AUDIT_ROLE_ARN }}
@@ -39,7 +51,7 @@ jobs:
       - name: Audit the policy files
         id: audit
         shell: bash # turns on pipefail, otherwise tee would hide a FAIL
-        run: python main/audit/check.py --files pr | tee report.txt
+        run: python "$RULES/audit/check.py" --files pr | tee report.txt
       - name: Audit report to job summary
         if: ${{ !cancelled() && hashFiles('report.txt') != '' }}
         env:
@@ -48,7 +60,7 @@ jobs:
           icon="❌"
           if [ "$OUTCOME" = "success" ]; then icon="✅"; fi
           {
-            echo "### $icon IAM audit (files)"
+            echo "### $icon IAM audit ($NAME)"
             echo '```'
             sed 's/^PASS /✅ /; s/^FAIL /❌ /; s/^SKIP /⏭️ /' report.txt
             echo '```'
