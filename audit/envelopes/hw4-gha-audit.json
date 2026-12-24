@@ -1,0 +1,21 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ReadPipelineRoles",
+            "Effect": "Allow",
+            "Action": [
+                "iam:ListAttachedRolePolicies",
+                "iam:ListRolePolicies",
+                "iam:GetRolePolicy"
+            ],
+            "Resource": "arn:aws:iam::ACCOUNT:role/hw4-gha-*"
+        },
+        {
+            "Sid": "ComparePolicies",
+            "Effect": "Allow",
+            "Action": "access-analyzer:CheckNoNewAccess",
+            "Resource": "*"
+        }
+    ]
+}
