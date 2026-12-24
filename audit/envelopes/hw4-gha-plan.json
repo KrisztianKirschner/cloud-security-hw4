@@ -20,13 +20,21 @@
             "Sid": "ReadState",
             "Effect": "Allow",
             "Action": "s3:GetObject",
-            "Resource": "arn:aws:s3:::BUCKET/*"
+            "Resource": [
+                "arn:aws:s3:::BUCKET/dev/*",
+                "arn:aws:s3:::BUCKET/test/*",
+                "arn:aws:s3:::BUCKET/prod/*"
+            ]
         },
         {
             "Sid": "LockFileOnly",
             "Effect": "Allow",
             "Action": ["s3:PutObject", "s3:DeleteObject"],
-            "Resource": "arn:aws:s3:::BUCKET/*.tflock"
+            "Resource": [
+                "arn:aws:s3:::BUCKET/dev/*.tflock",
+                "arn:aws:s3:::BUCKET/test/*.tflock",
+                "arn:aws:s3:::BUCKET/prod/*.tflock"
+            ]
         }
     ]
 }
