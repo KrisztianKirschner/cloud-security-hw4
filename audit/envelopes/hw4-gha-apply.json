@@ -1,0 +1,54 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "WorkloadInRegion",
+            "Effect": "Allow",
+            "Action": ["ec2:*", "autoscaling:*"],
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": { "aws:RequestedRegion": "eu-central-1" }
+            }
+        },
+        {
+            "Sid": "OnlySmallServers",
+            "Effect": "Deny",
+            "Action": "ec2:RunInstances",
+            "Resource": "arn:aws:ec2:*:*:instance/*",
+            "Condition": {
+                "StringNotEquals": { "ec2:InstanceType": "t3.micro" }
+            }
+        },
+        {
+            "Sid": "NoPurchases",
+            "Effect": "Deny",
+            "Action": ["ec2:Purchase*", "ec2:AcceptReservedInstancesExchangeQuote"],
+            "Resource": "*"
+        },
+        {
+            "Sid": "AutoScalingServiceRole",
+            "Effect": "Allow",
+            "Action": "iam:CreateServiceLinkedRole",
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": { "iam:AWSServiceName": "autoscaling.amazonaws.com" }
+            }
+        },
+        {
+            "Sid": "ListStateBucket",
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::BUCKET"
+        },
+        {
+            "Sid": "ReadAndWriteState",
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+            "Resource": [
+                "arn:aws:s3:::BUCKET/dev/*",
+                "arn:aws:s3:::BUCKET/test/*",
+                "arn:aws:s3:::BUCKET/prod/*"
+            ]
+        }
+    ]
+}

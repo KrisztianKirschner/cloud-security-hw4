@@ -1,3 +1,16 @@
+- id: apply-role-within-envelope
+  intent: >
+    Terraform deploys with this role. It may manage servers and networks in
+    eu-central-1 and the dev, test and prod state, but only start small
+    servers, buy nothing, and never change IAM or the bootstrap state.
+  source: docs/findings.md, HW4-4
+  approved_by:
+  kind: within
+  method: aws.no-new-access
+  subject: arn:aws:iam::ACCOUNT:role/hw4-gha-apply
+  envelope: audit/envelopes/hw4-gha-apply.json
+  expect: PASS
+
 - id: apply-role-trust-within-limit
   intent: >
     Only jobs in the dev, test and prod environments may use this role. The
