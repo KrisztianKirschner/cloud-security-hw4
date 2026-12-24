@@ -30,12 +30,6 @@ resource "aws_iam_role_policy" "gha" {
   policy   = local.documents[each.key]
 }
 
-# Goes away when the apply role is split (docs/findings.md, HW4-1)
-resource "aws_iam_role_policy_attachment" "apply_ec2" {
-  role       = aws_iam_role.gha["hw4-gha-apply"].name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2FullAccess"
-}
-
 output "role_arns" {
   value = { for name, role in aws_iam_role.gha : name => role.arn }
 }

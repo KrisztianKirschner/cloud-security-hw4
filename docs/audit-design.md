@@ -143,6 +143,7 @@ Fine-grained policies cost work, so the work goes where damage can't be undone. 
 
 - **When in doubt, start with never.** Loosening is one PR; taking a right away after people depend on it is hard.
 - **A fence instead of a list.** EC2 has hundreds of actions. Listing each one is a burden nobody keeps up; limiting the region and the server size isn't.
+- **The server size is a guard against mistakes, not against an attacker.** It covers starting a server. AWS says there is no complete way to limit the size when launch templates are used ([Auto Scaling guide](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-launch-template-permissions.html)), and an existing server can still be resized.
 - **Versioning is on the never list because it is the recovery.** Lost or damaged state can be restored from an old version in minutes, or rebuilt by importing every resource, which is slow and blocks every deployment meanwhile.
 - **Predefined policies fit people better than pipelines.** A developer does something different every day and is better protected by a separate account. A pipeline does the same few things, without a person watching. Names mislead: `ReadOnlyAccess` can read every S3 object, which is finding [HW4-2](findings.md).
 
@@ -199,7 +200,7 @@ Actions, resources and regions combine endlessly, so the design proves a few pro
 
 | Kind | Question | Method | State |
 | --- | --- | --- | --- |
-| `within` | Does the role stay inside its envelope? | `check-no-new-access`, identity policy | works for `hw4-gha-plan` and `hw4-gha-audit`; apply waits for the split |
+| `within` | Does the role stay inside its envelope? | `check-no-new-access`, identity policy | works for all three roles |
 | `trust` | Can only the approved workflows use the role? | `check-no-new-access`, resource policy | works for all three roles |
 | `never` | Does a limit allow something it never should? | `check-access-not-granted`, run on the limits | planned, with the apply role split |
 | `bucket` | Is versioning on, is the state bucket private, does its policy let anyone in? | live settings | planned, nightly |
@@ -322,9 +323,9 @@ Layout: the check files and script live in `audit/` at the repo root and work wi
 2. **Done 2026-12-24: envelope for the audit role.** `iam:GetRole` is added with the nightly run, which needs it.
 3. **Done 2026-12-24: bootstrap in Terraform, applied by hand.** Only the state bucket is still created with commands. The login provider and the roles come from `bootstrap/*.tf`, which the pipeline never runs. `roles.tf` turns every folder in `bootstrap/iam/` into a role, so the policies stay JSON files and the audit didn't change.
    - Before that, the plan and apply roles were limited to the `dev/`, `test/` and `prod/` states. Both could reach the whole bucket, so the apply role could have changed the state of its own permissions.
-   - `bootstrap/` appears in no limit, so a role that tries to reach that state fails its `within` check. The apply role gets one with the split.
+   - `bootstrap/` appears in no limit, so a role that tries to reach that state fails its `within` check.
 4. **Nightly run:** the roles, then the state bucket and the ruleset. Once the account holds only this project, also every role and user that isn't AWS's own and isn't known.
-5. **Split the apply role** into dev, test and prod ([HW4-1](findings.md)), with limits that follow the three levels, and the `never` checks. Derive the permissions by hand and with Pike, and compare. Includes removing `ssm:GetParameter` on `*` from `apply-extra.json`, which the code doesn't use.
+5. **Split the apply role** into dev, test and prod ([HW4-1](findings.md)), with limits that follow the three levels, and the `never` checks. The envelope for today's single role is done (2026-12-24); each new role gets the same fence, but only its own environment's state.
 6. **Workload gate:** Checkov on the Terraform code, and `aws_vpc_security_group_rules_exclusive` for the security group.
 7. **Repeatable tests for `check.py`:** known-bad policies that must fail, run on every PR.
 8. **Skill:** propose checks, advisory PR review.
@@ -355,6 +356,7 @@ Not visible in the files: a policy saved outside `bootstrap/iam/`, such as one w
 | --- | --- |
 | `within` check and envelope for the plan role | Done 2026-12-22 |
 | `within` check and envelope for the audit role | Done 2026-12-24 |
+| `within` check and envelope for the apply role, `AmazonEC2FullAccess` replaced | Built 2026-12-24; still to prove with a real deployment |
 | PR mode (`--files`) and coverage rule | Done 2026-12-22 |
 | Workflow `audit (files)`, required on `main` | Done 2026-12-22. Tested with a PR that gave the plan role `ssm:GetParameter`: blocked |
 | `trust` check for all three roles | Done 2026-12-24 as "at most": 10 trust policies that let more in fail, 4 equal or smaller ones pass, both live and with `--files` |
