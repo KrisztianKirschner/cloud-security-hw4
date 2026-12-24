@@ -31,8 +31,8 @@ def load_yaml_file(file_path):
             data = yaml.safe_load(file)
     except (OSError, yaml.YAMLError) as e:
         fail(f"cannot load {file_path}: {e}")
-    if not isinstance(data, list) or not data:
-        fail(f"{file_path} contains no checks")
+    if not isinstance(data, list):
+        fail(f"{file_path} is not a list")
     return data
 
 def load_checks():
@@ -41,7 +41,10 @@ def load_checks():
         fail("no check files found")
     checks = []
     for file in files:
-        for check in load_yaml_file(file):
+        entries = load_yaml_file(file)
+        if not entries:
+            fail(f"{file.name} contains no checks")
+        for check in entries:
             missing = [field for field in REQUIRED_FIELDS if not check.get(field)]
             if missing:
                 fail(f"{file.name}, {check.get('id') or 'check without id'}: {', '.join(missing)} is empty")
