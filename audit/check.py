@@ -88,15 +88,15 @@ def role_name(check):
     return check["subject"].split("/")[-1]
 
 def require_coverage(checks, folder):
-    """Fail if a role in bootstrap/iam has no check and isn't listed in not-covered.yml."""
-    known = {role_name(check) for check in checks}
-    known |= {entry["role"] for entry in load_yaml_file(ROOT / "audit" / "not-covered.yml")}
+    """Fail if a role in bootstrap/iam misses a kind of check and not-covered.yml doesn't say why."""
+    known = {(role_name(check), check["kind"]) for check in checks}
+    known |= {(entry["role"], entry["kind"]) for entry in load_yaml_file(ROOT / "audit" / "not-covered.yml")}
     found = {path.name for path in (folder / "bootstrap" / "iam").glob("*") if path.is_dir()}
     if not found:
         fail("no role folders found in bootstrap/iam")
-    forgotten = sorted(found - known)
-    if forgotten:
-        fail(f"no check for: {', '.join(forgotten)}")
+    missing = [f"{role} ({kind})" for role in sorted(found) for kind in POLICY_TYPES if (role, kind) not in known]
+    if missing:
+        fail(f"no check for: {', '.join(missing)}")
 
 def proposed_policies(role, folder, account):
     """Read the role's policies from its folder in bootstrap/iam instead of AWS, merged into one document."""
@@ -104,17 +104,14 @@ def proposed_policies(role, folder, account):
     for file in sorted((folder / "bootstrap" / "iam" / role).glob("*.json")):
         if file.name == "trust.json":      # who may use the role, not what it may do
             continue
-        try:
-            statements = json.loads(fill(file.read_text(encoding="utf-8"), account))["Statement"]
-        except (OSError, ValueError, KeyError) as e:
-            fail(f"cannot read policy {role}/{file.name}: {e!r}")
+        statements = load_policy(file, account)["Statement"]
         merged += statements if isinstance(statements, list) else [statements]
     if not merged:
         fail(f"no policy files found for {role}")
     return {"Version": "2012-10-17", "Statement": merged}
 
-def no_new_access(envelope, live):
-    """Check if the live policy grants any new access compared to the envelope."""
+def no_new_access(limit, policy, policy_type):
+    """Check if the policy allows anything that the limit doesn't."""
     return aws(
         "accessanalyzer", "check-no-new-access",
         "--region", REGION,
@@ -144,19 +141,26 @@ if __name__ == "__main__":
     account = aws("sts", "get-caller-identity")["Account"]
     checks = load_checks()
     require_coverage(checks, args.files or ROOT)
-    failed = 0
+    failed = skipped = 0
     for check in checks:
-        if check["method"] != "aws.no-new-access":
-            fail(f"{check['id']}: unknown method {check['method']}")
+        kind = check["kind"]
+        if kind not in POLICY_TYPES or check["method"] != METHOD:
+            fail(f"{check['id']}: unknown kind or method: {kind}, {check['method']}")
+        role = role_name(check)
 
-        envelope_text = (ROOT / check["envelope"]).read_text(encoding="utf-8")
-        envelope = json.loads(fill(envelope_text, account))
+        # Limits are merged before the role exists. Only for files: a live role is never skipped.
+        if args.files and not (args.files / "bootstrap" / "iam" / role).is_dir():
+            print(f"SKIP {check['id']}   {role} has no folder in bootstrap/iam")
+            skipped += 1
+            continue
 
-        if args.files:
-            policies = proposed_policies(role_name(check), args.files, account)
+        limit_file = check["trust_policy"] if kind == "trust" else check["envelope"]
+        limit = load_policy(ROOT / limit_file, account)
+        if kind == "trust":
+            policy = proposed_trust(role, args.files, account) if args.files else live_trust(role)
         else:
-            policies = live_policies(role_name(check))
-        answer = no_new_access(envelope, policies)
+            policy = proposed_policies(role, args.files, account) if args.files else live_policies(role)
+        answer = no_new_access(limit, policy, POLICY_TYPES[kind])
 
         ok = answer["result"] == check["expect"]
         verdict = "PASS" if ok else "FAIL"
@@ -165,5 +169,13 @@ if __name__ == "__main__":
             print(f"     {reason['description']}")
         if not ok:
             failed += 1
-    print(f"{failed} checks failed" if failed else "all checks passed")
+            if kind == "trust":
+                for line in differences(limit, policy):
+                    print(f"     {line}")
+            print(f"     intent: {check['intent'].strip()}")
+            print(f"     limit: {limit_file}")
+    summary = f"{failed} checks failed" if failed else "all checks passed"
+    print(f"{summary}, {skipped} skipped" if skipped else summary)
+    if failed:
+        print('What to do: docs/audit-design.md, "Changing a limit"')
     sys.exit(1 if failed else 0)
