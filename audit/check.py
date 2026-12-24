@@ -1,4 +1,5 @@
 import argparse
+import difflib
 import yaml
 import sys
 import json
@@ -117,10 +118,23 @@ def no_new_access(envelope, live):
     return aws(
         "accessanalyzer", "check-no-new-access",
         "--region", REGION,
-        "--policy-type", "IDENTITY_POLICY",
-        "--existing-policy-document", json.dumps(envelope),
-        "--new-policy-document", json.dumps(live),
+        "--policy-type", policy_type,
+        "--existing-policy-document", json.dumps(limit),
+        "--new-policy-document", json.dumps(policy),
     )
+
+def live_trust(role):
+    """Fetch the role's trust policy from AWS."""
+    return aws("iam", "get-role", "--role-name", role)["Role"]["AssumeRolePolicyDocument"]
+
+def proposed_trust(role, folder, account):
+    """Read the role's trust policy from its folder in bootstrap/iam."""
+    return load_policy(folder / "bootstrap" / "iam" / role / "trust.json", account)
+
+def differences(limit, policy):
+    """List the lines that differ: - only in the limit, + only in the policy. A hint for people, not the verdict."""
+    old, new = (json.dumps(p, indent=1, sort_keys=True).splitlines() for p in (limit, policy))
+    return [line for line in difflib.ndiff(old, new) if line[0] in "+-"]
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
