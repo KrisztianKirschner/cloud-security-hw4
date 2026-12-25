@@ -1,7 +1,7 @@
 # Terraform pipeline
 #
 #   pull request to main -> fmt/validate, then a read-only plan for dev, test and prod
-#   push to main         -> fmt/validate, then apply dev -> test -> prod
+#   push to main         -> fmt/validate, then apply dev -> test -> prod, if terraform/ changed
 #
 # AWS access uses GitHub OIDC, no stored keys:
 #   - plan jobs run without a GitHub environment, so their token's subject is
@@ -20,8 +20,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "terraform/**"
-      - ".github/workflows/terraform*.yml"
+      - "terraform/**" # not the workflows: an updated action must not deploy anything
   workflow_dispatch:
 
 permissions: {}
