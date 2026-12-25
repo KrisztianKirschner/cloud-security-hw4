@@ -6,3 +6,8 @@ updates:
     cooldown: { default-days: 7 }
     groups:
       actions: { patterns: ["*"] }    # one PR instead of four
+
+  - package-ecosystem: pip            # PyYAML for audit/check.py, pinned by hash
+    directory: /audit
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
