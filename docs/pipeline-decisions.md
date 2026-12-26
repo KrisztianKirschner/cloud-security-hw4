@@ -55,3 +55,7 @@ The page uses HTTP without encryption. That is acceptable for public, static con
 The list accepts a kind of finding, not a single resource. A second security group with port 80 open to the internet wouldn't block a merge, but it would appear as a new alert in the Security tab. Checkov can also accept a finding on a single resource, through a comment in the Terraform code. That is more precise, but merging any change in `terraform/` starts a deployment, so `CKV_AWS_260` and `CKV_AWS_88` should move there with the next one.
 
 SSH is not on the list: opening port 22 to the internet (`CKV_AWS_24`) fails the check.
+
+## Further reading
+
+- [Checkov and IaC scanners guide](https://nhimg.org/checkov-and-iac-scanners-guide) (NHI Mgmt Group, read 2026-12-26): scan the code for quick feedback and the Terraform plan as the gate, treat every accepted finding as an accepted risk, pin scanners by digest or commit, and give jobs that scan the code no cloud credentials.
