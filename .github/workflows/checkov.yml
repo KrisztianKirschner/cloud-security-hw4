@@ -1,0 +1,45 @@
+# Scans the Terraform code for insecure settings, such as SSH open to the internet.
+# Accepted findings are in .github/checkov.yml, the reasons in docs/pipeline-decisions.md.
+
+name: checkov
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main] # so the Security tab shows the state of main
+
+permissions: {}
+
+jobs:
+  checkov:
+    name: checkov (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # upload the report to the Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: dev, directory: terraform, var_file: terraform/envs/dev.tfvars }
+          - { name: test, directory: terraform, var_file: terraform/envs/test.tfvars }
+          - { name: prod, directory: terraform, var_file: terraform/envs/prod.tfvars }
+          - { name: bootstrap, directory: bootstrap }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12.3151.0
+        with:
+          directory: ${{ matrix.directory }}
+          var_file: ${{ matrix.var_file }}
+          config_file: .github/checkov.yml
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: ${{ !cancelled() }} # also when Checkov found something
+        with:
+          sarif_file: results.sarif
+          category: checkov-${{ matrix.name }}
