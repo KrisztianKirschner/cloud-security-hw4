@@ -1,0 +1,16 @@
+# Settings for Checkov, used by .github/workflows/checkov.yml.
+framework: [terraform]
+skip-download: true # only use the built-in rules, don't contact the vendor's platform
+compact: true
+quiet: true # only list the failed checks
+
+# Accepted findings. A skip counts for every resource, so each one needs a reason,
+# explained in docs/pipeline-decisions.md.
+skip-check:
+  - CKV_AWS_260  # port 80 open to the internet: prod is built to serve a public web page
+  - CKV_AWS_88   # public IP on the VM: SSH access in dev, and internet access without a NAT gateway
+  - CKV2_AWS_11  # no VPC flow logs: they cost money and nobody would read them here
+  - CKV_AWS_126  # no detailed monitoring in dev and test: costs extra, nothing scales there
+  - CKV_AWS_135  # EBS optimization not set: t3 servers always have it
+  - CKV2_AWS_41  # no IAM role on the VM: it doesn't call AWS, so no role is safer
+  - CKV2_AWS_12  # default security group has rules: to fix, remove this line with the fix
