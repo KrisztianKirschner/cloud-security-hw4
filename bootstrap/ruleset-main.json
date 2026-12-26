@@ -35,7 +35,11 @@
           { "context": "audit (files)",  "integration_id": 15368 },
           { "context": "audit (self-test)",  "integration_id": 15368 },
           { "context": "actionlint",     "integration_id": 15368 },
-          { "context": "zizmor",         "integration_id": 15368 }
+          { "context": "zizmor",         "integration_id": 15368 },
+          { "context": "checkov (dev)", "integration_id": 15368 },
+          { "context": "checkov (test)", "integration_id": 15368 },
+          { "context": "checkov (prod)", "integration_id": 15368 },
+          { "context": "checkov (bootstrap)", "integration_id": 15368 }
         ]
       }
     }
