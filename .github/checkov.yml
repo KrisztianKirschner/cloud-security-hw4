@@ -4,9 +4,9 @@ skip-download: true # only use the built-in rules, don't contact the vendor's pl
 compact: true
 quiet: true # only list the failed checks
 
-# Accepted findings. A skip counts for every resource, so each one needs a reason,
-# explained in docs/pipeline-decisions.md.
-skip-check:
+# Accepted findings: reported in the Security tab, but they don't fail the job.
+# The reasons are explained in docs/pipeline-decisions.md.
+soft-fail-on:
   - CKV_AWS_260  # port 80 open to the internet: prod is built to serve a public web page
   - CKV_AWS_88   # public IP on the VM: SSH access in dev, and internet access without a NAT gateway
   - CKV2_AWS_11  # no VPC flow logs: they cost money and nobody would read them here

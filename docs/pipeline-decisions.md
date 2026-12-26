@@ -27,6 +27,8 @@ _Reviewed 2026-12-26 with Checkov 3.4.15. List: [`.github/checkov.yml`](../.gith
 
 Checkov's rules are general and don't know this project. A finding is either fixed or accepted here with a reason.
 
+Accepted findings are listed under `soft-fail-on`, not `skip-check`: Checkov still reports them, but they don't fail the job. In the Security tab, each one is dismissed once, with its reason. `CKV2_AWS_12` stays open there until it is fixed.
+
 | Check | What Checkov wants | Why it is accepted | Look at it again if |
 | --- | --- | --- | --- |
 | `CKV_AWS_260` | Port 80 not open to the internet | Prod is built to serve a public web page, see below | The page gets a login, a form or any private data |
@@ -50,6 +52,6 @@ The page uses HTTP without encryption. That is acceptable for public, static con
 
 ### The limit of this list
 
-A check on the list is skipped for every resource, not only for the one described here. A second security group with port 80 open to the internet wouldn't be reported either. Checkov also supports skips on a single resource, as a comment in the Terraform code. That is more precise, but merging any change in `terraform/` starts a deployment, so `CKV_AWS_260` and `CKV_AWS_88` should move there with the next one.
+The list accepts a kind of finding, not a single resource. A second security group with port 80 open to the internet wouldn't block a merge, but it would appear as a new alert in the Security tab. Checkov can also accept a finding on a single resource, through a comment in the Terraform code. That is more precise, but merging any change in `terraform/` starts a deployment, so `CKV_AWS_260` and `CKV_AWS_88` should move there with the next one.
 
 SSH is not on the list: opening port 22 to the internet (`CKV_AWS_24`) fails the check.
