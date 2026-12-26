@@ -9,7 +9,8 @@ permissions: {}
 jobs:
   # Runs twice, with the same policy files but different rules (check.py, checks and limits):
   #   files:     rules from main, so a PR can't change the rules it is judged by
-  #   self-test: rules from the PR, so a PR can't break the audit for every PR after it
+  #   self-test: rules from the PR, so a PR can't break the audit for every PR after it.
+  #              Skips the paid AWS checks if audit/ is the same as on main
   audit:
     name: audit (${{ matrix.name }}) # the ruleset requires these names
     strategy:
@@ -51,7 +52,12 @@ jobs:
       - name: Audit the policy files
         id: audit
         shell: bash # turns on pipefail, otherwise tee would hide a FAIL
-        run: python "$RULES/audit/check.py" --files pr | tee report.txt
+        run: |
+          if [ "$NAME" = "self-test" ] && diff -rq main/audit pr/audit; then
+            echo "SKIP same rules as main, audit (files) covers this" | tee report.txt
+            exit 0
+          fi
+          python "$RULES/audit/check.py" --files pr | tee report.txt
       - name: Audit report to job summary
         if: ${{ !cancelled() && hashFiles('report.txt') != '' }}
         env:
