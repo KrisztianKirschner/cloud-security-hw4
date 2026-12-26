@@ -33,7 +33,9 @@
           { "context": "plan (test)",    "integration_id": 15368 },
           { "context": "plan (prod)",    "integration_id": 15368 },
           { "context": "audit (files)",  "integration_id": 15368 },
-          { "context": "audit (self-test)",  "integration_id": 15368 }
+          { "context": "audit (self-test)",  "integration_id": 15368 },
+          { "context": "actionlint",     "integration_id": 15368 },
+          { "context": "zizmor",         "integration_id": 15368 }
         ]
       }
     }
